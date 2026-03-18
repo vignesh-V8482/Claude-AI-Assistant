@@ -1,0 +1,11 @@
+{
+  "name": "Claude AI Assistant",
+  "description": "Chat with Claude AI directly inside Penpot. Get design help, fix scroll issues, analyse your layers, and more — without leaving your design tool.",
+  "code": "/plugin.js",
+  "icon": "/icon.png",
+  "permissions": [
+    "content:read",
+    "content:write",
+    "user:read"
+  ]
+}

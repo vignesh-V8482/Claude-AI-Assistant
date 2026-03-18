@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Claude AI</title>
+<script src="https://js.puter.com/v2/"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:       #0d1b26;
+    --bg2:      #122233;
+    --bg3:      #1a2e42;
+    --border:   #1e3a52;
+    --teal:     #00c4a6;
+    --blue:     #0099cc;
+    --text:     #e2eef5;
+    --text2:    #8ab4c8;
+    --text3:    #4a7a94;
+    --user-bg:  #0f3d52;
+  }
+
+  html, body { height: 100%; overflow: hidden; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 13px;
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+  }
+
+  /* ── Header ── */
+  .header {
+    background: #04384b;
+    padding: 10px 14px;
+    display: flex; align-items: center; justify-content: space-between;
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .header-left { display: flex; align-items: center; gap: 9px; }
+  .logo {
+    width: 30px; height: 30px;
+    background: linear-gradient(135deg, var(--teal), var(--blue));
+    border-radius: 9px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px;
+  }
+  .header-title { font-size: 13px; font-weight: 600; color: #fff; }
+  .header-sub   { font-size: 10px; color: var(--text2); margin-top: 1px; }
+  .free-badge {
+    font-size: 10px; font-weight: 600;
+    background: linear-gradient(135deg, var(--teal), var(--blue));
+    color: #fff; border-radius: 20px; padding: 3px 10px;
+  }
+
+  /* ── Context bar ── */
+  #context-bar {
+    background: var(--bg2); border-bottom: 1px solid var(--border);
+    padding: 6px 14px; font-size: 11px; color: var(--text2);
+    display: flex; align-items: center; gap: 7px; flex-shrink: 0;
+  }
+  .ctx-dot {
+    width: 7px; height: 7px; border-radius: 50%;
+    background: var(--text3); flex-shrink: 0; transition: background 0.3s;
+  }
+  .ctx-dot.active { background: var(--teal); box-shadow: 0 0 5px var(--teal); }
+  #ctx-text { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  /* ── Messages ── */
+  #messages {
+    flex: 1; overflow-y: auto; padding: 14px;
+    display: flex; flex-direction: column; gap: 12px;
+    scroll-behavior: smooth;
+  }
+  #messages::-webkit-scrollbar { width: 3px; }
+  #messages::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  .msg { display: flex; gap: 9px; animation: fadeUp 0.2s ease; }
+  @keyframes fadeUp { from{opacity:0;transform:translateY(5px)} to{opacity:1} }
+
+  .msg-avatar {
+    width: 27px; height: 27px; border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; flex-shrink: 0; margin-top: 2px;
+  }
+  .msg.user   .msg-avatar { background: var(--user-bg); border: 1px solid var(--blue); }
+  .msg.claude .msg-avatar { background: linear-gradient(135deg, var(--teal), var(--blue)); }
+
+  .msg-body { flex: 1; min-width: 0; }
+  .msg-name {
+    font-size: 10px; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px;
+  }
+  .msg.user   .msg-name { color: var(--blue); }
+  .msg.claude .msg-name { color: var(--teal); }
+
+  .msg-text {
+    background: var(--bg2); border: 1px solid var(--border);
+    border-radius: 4px 12px 12px 12px;
+    padding: 10px 12px; font-size: 12px; line-height: 1.75;
+    color: var(--text); word-wrap: break-word;
+  }
+  .msg.user .msg-text {
+    background: var(--user-bg); border-color: #1a4a64;
+    border-radius: 12px 4px 12px 12px;
+  }
+  .msg-text strong { color: #fff; font-weight: 600; }
+  .msg-text em     { color: var(--text2); }
+  .msg-text code {
+    background: #0a1a26; border: 1px solid var(--border);
+    border-radius: 4px; padding: 1px 5px;
+    font-family: monospace; font-size: 11px; color: var(--teal);
+  }
+  .msg-text pre {
+    background: #0a1a26; border: 1px solid var(--border);
+    border-radius: 7px; padding: 10px; overflow-x: auto; margin: 6px 0;
+    font-size: 11px; color: var(--teal);
+    white-space: pre-wrap; word-break: break-all; font-family: monospace;
+  }
+  .msg-text ul, .msg-text ol { padding-left: 18px; margin: 5px 0; }
+  .msg-text li { margin-bottom: 4px; }
+  .msg-text h3 { font-size: 13px; color: #fff; margin: 8px 0 4px; font-weight: 600; }
+  .msg-text hr { border: none; border-top: 1px solid var(--border); margin: 8px 0; }
+
+  /* Typing dots */
+  .typing-dots { display: flex; gap: 5px; align-items: center; padding: 3px 0; }
+  .typing-dots span {
+    width: 7px; height: 7px; border-radius: 50%; background: var(--teal);
+    animation: blink 1.2s infinite;
+  }
+  .typing-dots span:nth-child(2) { animation-delay: 0.2s; }
+  .typing-dots span:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes blink { 0%,60%,100%{transform:translateY(0);opacity:1} 30%{transform:translateY(-5px);opacity:.6} }
+
+  /* ── Suggestions ── */
+  #suggestions {
+    padding: 4px 14px 10px;
+    display: flex; flex-wrap: wrap; gap: 6px; flex-shrink: 0;
+  }
+  .chip {
+    font-size: 11px; background: var(--bg3);
+    border: 1px solid var(--border); border-radius: 20px;
+    padding: 5px 11px; cursor: pointer; color: var(--text2);
+    transition: all 0.15s; white-space: nowrap;
+  }
+  .chip:hover { border-color: var(--teal); color: var(--teal); background: #0f2a38; }
+
+  /* ── Input area ── */
+  .input-area {
+    background: var(--bg2); border-top: 1px solid var(--border);
+    padding: 10px 12px; flex-shrink: 0;
+  }
+  .input-row { display: flex; gap: 8px; align-items: flex-end; }
+  #user-input {
+    flex: 1; background: var(--bg3);
+    border: 1px solid var(--border); border-radius: 10px;
+    color: var(--text); font-size: 12px;
+    padding: 9px 12px; outline: none; resize: none;
+    font-family: inherit; line-height: 1.5;
+    max-height: 100px; min-height: 38px; transition: border-color 0.15s;
+  }
+  #user-input:focus { border-color: var(--teal); }
+  #user-input::placeholder { color: var(--text3); }
+
+  .send-btn {
+    width: 38px; height: 38px; flex-shrink: 0;
+    background: linear-gradient(135deg, var(--teal), var(--blue));
+    border: none; border-radius: 10px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px; color: #fff; transition: opacity 0.15s;
+  }
+  .send-btn:hover:not(:disabled) { opacity: 0.88; }
+  .send-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+  .input-hint { font-size: 10px; color: var(--text3); text-align: center; margin-top: 6px; }
+
+  /* ── Puter login overlay ── */
+  #login-overlay {
+    position: absolute; inset: 0;
+    background: rgba(13,27,38,0.97);
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    gap: 14px; padding: 28px 22px; z-index: 100;
+  }
+  #login-overlay.hidden { display: none; }
+  .lo-icon  { font-size: 42px; }
+  .lo-title { font-size: 16px; font-weight: 700; color: #fff; text-align: center; }
+  .lo-desc  { font-size: 12px; color: var(--text2); text-align: center; line-height: 1.7; }
+  .lo-perks {
+    width: 100%; background: #0f2a38;
+    border: 1px solid var(--teal); border-radius: 10px;
+    padding: 12px 16px; display: flex; flex-direction: column; gap: 7px;
+  }
+  .lo-perk { font-size: 12px; color: var(--teal); display: flex; gap: 8px; align-items: center; }
+  .lo-perk span:first-child { font-size: 14px; flex-shrink: 0; }
+  .lo-btn {
+    width: 100%; padding: 13px;
+    background: linear-gradient(135deg, var(--teal), var(--blue));
+    border: none; border-radius: 10px; color: #fff;
+    font-size: 14px; font-weight: 700; cursor: pointer;
+    transition: opacity 0.15s;
+  }
+  .lo-btn:hover { opacity: 0.88; }
+  .lo-note { font-size: 11px; color: var(--text3); text-align: center; line-height: 1.6; }
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<div class="header">
+  <div class="header-left">
+    <div class="logo">✦</div>
+    <div>
+      <div class="header-title">Claude AI Assistant</div>
+      <div class="header-sub">Penpot Design Assistant</div>
+    </div>
+  </div>
+  <span class="free-badge">✦ FREE</span>
+</div>
+
+<!-- Context bar -->
+<div id="context-bar">
+  <div class="ctx-dot" id="ctx-dot"></div>
+  <span id="ctx-text">No layer selected — select a frame for context</span>
+</div>
+
+<!-- Messages -->
+<div id="messages"></div>
+
+<!-- Quick chips -->
+<div id="suggestions">
+  <div class="chip" onclick="chip('Why is my scroll not working in Penpot?')">🔍 Why no scroll?</div>
+  <div class="chip" onclick="chip('Give me exact Penpot steps to fix vertical scroll on my Board frame')">🔧 Fix scroll</div>
+  <div class="chip" onclick="chip('Analyse my selected frame and list all issues')">📋 Analyse frame</div>
+  <div class="chip" onclick="chip('How do I pin my navbar so it stays fixed when scrolling in Penpot?')">📌 Pin navbar</div>
+  <div class="chip" onclick="chip('What does Clip content do in Penpot?')">💡 Clip content</div>
+</div>
+
+<!-- Input -->
+<div class="input-area">
+  <div class="input-row">
+    <textarea
+      id="user-input"
+      placeholder="Ask Claude about your Penpot design..."
+      rows="1"
+      onkeydown="handleKey(event)"
+      oninput="autoResize(this)"
+    ></textarea>
+    <button class="send-btn" id="send-btn" onclick="sendMessage()" disabled>➤</button>
+  </div>
+  <div class="input-hint">Enter to send · Shift+Enter for new line</div>
+</div>
+
+<!-- Puter login overlay -->
+<div id="login-overlay">
+  <div class="lo-icon">✦</div>
+  <div class="lo-title">Sign in to start chatting</div>
+  <div class="lo-desc">
+    Powered by <strong style="color:#fff">Puter.js</strong> — a free platform
+    that gives you access to Claude AI with no API key needed.
+  </div>
+  <div class="lo-perks">
+    <div class="lo-perk"><span>✅</span><span>100% Free — no credit card</span></div>
+    <div class="lo-perk"><span>✅</span><span>No API key required</span></div>
+    <div class="lo-perk"><span>✅</span><span>Sign in once, works forever</span></div>
+    <div class="lo-perk"><span>✅</span><span>Powered by Claude AI</span></div>
+  </div>
+  <button class="lo-btn" onclick="puterLogin()">Sign in with Puter — Free →</button>
+  <div class="lo-note">
+    New to Puter? Sign up free at <strong style="color:var(--teal)">puter.com</strong><br/>
+    Takes 10 seconds. No credit card needed.
+  </div>
+</div>
+
+<script>
+let currentContext = null;
+let isLoading = false;
+let history = [];
+
+const SYSTEM = `You are Claude, an AI design assistant built into Penpot (open-source design tool).
+
+Help with:
+- Fixing vertical/horizontal scroll in Penpot prototypes
+- Diagnosing frame, Auto layout, Clip content issues
+- Explaining Penpot features step by step
+
+Always use exact Penpot terms:
+- "Layers panel" (left side)
+- "Design panel" (right side)
+- "Clip content" checkbox
+- "Scroll direction" dropdown → set Vertical
+- "Fix position when scrolling" in Constraints
+- "Auto layout" section
+- "▶ Play button" → Prototype viewer (top-right)
+
+Give numbered steps. Be specific. Use PENPOT CONTEXT if provided.`;
+
+// Puter auth
+async function puterLogin() {
+  try {
+    await puter.auth.signIn();
+    onReady();
+  } catch(e) {
+    console.warn("Login error:", e);
+  }
+}
+
+async function checkAuth() {
+  try {
+    if (await puter.auth.isSignedIn()) {
+      onReady();
+    }
+  } catch(e) {
+    setTimeout(checkAuth, 800);
+  }
+}
+
+function onReady() {
+  document.getElementById("login-overlay").classList.add("hidden");
+  document.getElementById("send-btn").disabled = false;
+  if (history.length === 0) {
+    addWelcome();
+    parent.postMessage({ type: "get-page-summary" }, "*");
+  }
+}
+
+function addWelcome() {
+  addMsg("claude",
+    "👋 **Hi! I'm Claude — your free Penpot AI assistant.**\n\n" +
+    "Powered by **Puter.js** — no API key needed ever.\n\n" +
+    "I can help you with:\n" +
+    "- 🔧 **Scroll issues** — exact steps to fix vertical scroll\n" +
+    "- 📋 **Frame analysis** — detect Auto layout, Clip content problems\n" +
+    "- 📌 **Pin navbar/footer** — keep them fixed while content scrolls\n" +
+    "- 💡 **Penpot features** — explained in plain terms\n\n" +
+    "**Select a frame** in Penpot and I'll read it automatically. What do you need?"
+  );
+}
+
+// Penpot context
+window.addEventListener("message", (event) => {
+  const msg = event.data;
+  if (msg.type === "context-update") {
+    currentContext = msg.context;
+    updateCtxBar();
+  }
+  if (msg.type === "page-summary" && msg.summary) {
+    const s = msg.summary;
+    const list = s.frames.map(f => `  • ${f.name} (${f.width}×${f.height}px, ${f.children} layers)`).join("\n");
+    addMsg("claude",
+      `📄 **Page: "${s.pageName}"** — ${s.frames.length} frame(s):\n${list}\n\nSelect a frame on the canvas for detailed context!`
+    );
+  }
+});
+
+function updateCtxBar() {
+  const dot = document.getElementById("ctx-dot");
+  const txt = document.getElementById("ctx-text");
+  if (!currentContext) {
+    dot.classList.remove("active");
+    txt.textContent = "No layer selected — select a frame for context";
+    return;
+  }
+  dot.classList.add("active");
+  const item = currentContext.items[0];
+  txt.textContent = currentContext.selectionCount === 1
+    ? `Context: "${item.name}" (${item.type}, ${item.width}×${item.height}px)`
+    : `Context: ${currentContext.selectionCount} items selected`;
+}
+
+function buildCtx() {
+  if (!currentContext) return "";
+  const lines = currentContext.items.map(item => {
+    let s = `  - "${item.name}" type:${item.type} size:${item.width}×${item.height} pos:${item.x},${item.y}`;
+    if (item.type === "frame") {
+      s += `\n    clip_content:${item.clipContent} scroll:${item.scrollDirection} children:${item.childCount}`;
+      if (item.flexDirection) s += ` flex_dir:${item.flexDirection}`;
+    }
+    return s;
+  }).join("\n");
+  return `\n\n[PENPOT CONTEXT]\nPage:"${currentContext.pageName}"\n${lines}`;
+}
+
+// Send message
+async function sendMessage() {
+  const input = document.getElementById("user-input");
+  const text = input.value.trim();
+  if (!text || isLoading) return;
+
+  input.value = "";
+  autoResize(input);
+  document.getElementById("suggestions").style.display = "none";
+  addMsg("user", text);
+
+  history.push({ role: "user", content: text + buildCtx() });
+
+  isLoading = true;
+  document.getElementById("send-btn").disabled = true;
+  const tid = addTyping();
+
+  try {
+    // Puter.js chat — pass full conversation
+    const msgs = [
+      { role: "user",      content: "[SYSTEM]\n" + SYSTEM },
+      { role: "assistant", content: "Understood. I am your Penpot design assistant. Ready to help." },
+      ...history,
+    ];
+
+    const res = await puter.ai.chat(msgs, { model: "claude-sonnet-4-5" });
+
+    removeTyping(tid);
+
+    const reply =
+      typeof res === "string" ? res :
+      res?.message?.content?.[0]?.text ||
+      res?.text || res?.content ||
+      "Sorry, I didn't get a response. Please try again.";
+
+    history.push({ role: "assistant", content: reply });
+    if (history.length > 20) history = history.slice(-20);
+    addMsg("claude", reply);
+
+  } catch(err) {
+    removeTyping(tid);
+    const m = err?.message || String(err);
+    if (m.toLowerCase().includes("auth") || m.toLowerCase().includes("sign")) {
+      document.getElementById("login-overlay").classList.remove("hidden");
+      addMsg("claude", "⚠️ Session expired — please sign in with Puter again.");
+    } else {
+      addMsg("claude", `❌ **Error:** ${m}\n\nTry sending again.`);
+    }
+  } finally {
+    isLoading = false;
+    document.getElementById("send-btn").disabled = false;
+  }
+}
+
+function chip(text) {
+  document.getElementById("user-input").value = text;
+  sendMessage();
+}
+
+// Message rendering
+let mid = 0;
+function addMsg(role, text) {
+  const id = "m" + (++mid);
+  const box = document.getElementById("messages");
+  const div = document.createElement("div");
+  div.className = `msg ${role}`;
+  div.id = id;
+  div.innerHTML = `
+    <div class="msg-avatar">${role === "claude" ? "✦" : "👤"}</div>
+    <div class="msg-body">
+      <div class="msg-name">${role === "claude" ? "Claude" : "You"}</div>
+      <div class="msg-text">${md(text)}</div>
+    </div>`;
+  box.appendChild(div);
+  box.scrollTop = box.scrollHeight;
+  return id;
+}
+
+function addTyping() {
+  const id = "m" + (++mid);
+  const box = document.getElementById("messages");
+  const div = document.createElement("div");
+  div.className = "msg claude"; div.id = id;
+  div.innerHTML = `
+    <div class="msg-avatar">✦</div>
+    <div class="msg-body">
+      <div class="msg-name">Claude</div>
+      <div class="msg-text"><div class="typing-dots"><span></span><span></span><span></span></div></div>
+    </div>`;
+  box.appendChild(div);
+  box.scrollTop = box.scrollHeight;
+  return id;
+}
+
+function removeTyping(id) {
+  const el = document.getElementById(id); if (el) el.remove();
+}
+
+function md(t) {
+  return t
+    .replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")
+    .replace(/```[\w]*\n?([\s\S]*?)```/g,"<pre><code>$1</code></pre>")
+    .replace(/`([^`]+)`/g,"<code>$1</code>")
+    .replace(/\*\*([^*]+)\*\*/g,"<strong>$1</strong>")
+    .replace(/\*([^*\n]+)\*/g,"<em>$1</em>")
+    .replace(/^### (.+)$/gm,"<h3>$1</h3>")
+    .replace(/^- (.+)$/gm,"<li>$1</li>")
+    .replace(/^\d+\. (.+)$/gm,"<li>$1</li>")
+    .replace(/(<li>[\s\S]*?<\/li>)/g,"<ul>$1</ul>")
+    .replace(/<\/ul>\s*<ul>/g,"")
+    .replace(/^---$/gm,"<hr>")
+    .replace(/\n\n/g,"<br><br>")
+    .replace(/\n/g,"<br>");
+}
+
+function handleKey(e) {
+  if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+}
+
+function autoResize(el) {
+  el.style.height = "auto";
+  el.style.height = Math.min(el.scrollHeight, 100) + "px";
+}
+
+window.addEventListener("load", () => {
+  parent.postMessage({ type: "get-context" }, "*");
+  checkAuth();
+});
+</script>
+</body>
+</html>
